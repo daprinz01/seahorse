@@ -16,7 +16,7 @@ jobs:
         server_ip: ['${{vars.DEVELOP_SSH_HOST}}']
     steps:
       - name: Set up Go go1.24
-        uses: actions/setup-go@v2
+        uses: actions/setup-go@v6
         with:
           go-version: ^1.24
         id: go
