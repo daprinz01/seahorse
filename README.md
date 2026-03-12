@@ -1,8 +1,8 @@
-![Persian Black AccountMs Service](docs/img/logo.svg)
+![Seahorse](docs/img/logo.svg)
 
-# Persian Black AccountMs Service
+# Seahorse
 
-Persian Black AccountMs Service was built using clean architecture
+Seahorse was built using clean architecture
 
 
 ## Overview
