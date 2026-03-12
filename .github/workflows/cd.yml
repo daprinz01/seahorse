@@ -22,7 +22,7 @@ jobs:
         id: go
 
       - name: Check out code into directory
-        uses: actions/checkout@v2
+        uses: actions/checkout@v6
 
     # We would not test here. All tests should be done in the ci pipeline
     #   - name: Test
