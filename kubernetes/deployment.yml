@@ -1,0 +1,83 @@
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: communication
+  namespace: default
+  labels:
+    app: helloprofile
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      name: communication
+  template:
+    metadata:
+      labels:
+        name: communication
+      annotations:
+        persianblackid: helloprofile.communication.deployment
+        dapr.io/enabled: "true"
+        dapr.io/app-id: "communication"
+        dapr.io/app-port: "8083"
+    spec:
+      volumes:
+        - name: persian-black-logs-communication
+          persistentVolumeClaim:
+            claimName: helloprofile-logs
+      containers:
+        - name: communication
+          image: ghcr.io/persianblack/communication:master
+          ports:
+            # - containerPort: 6084
+            #   protocol: TCP
+            - containerPort: 8083
+              protocol: TCP
+            - containerPort: 3501
+              protocol: TCP
+            - containerPort: 3500
+              protocol: TCP
+          envFrom:
+            - secretRef:
+                name: communicationsecrets
+          resources:
+            limits:
+              cpu: 50m
+              memory: 150Mi
+            requests:
+              cpu: 45m
+              memory: 100Mi
+          volumeMounts:
+            - name: persian-black-logs-communication
+              mountPath: /usr/local/bin/log
+          terminationMessagePath: /dev/termination-log
+          terminationMessagePolicy: File
+          imagePullPolicy: Always
+          # readinessProbe:
+          #   httpGet:
+          #     path: /ping
+          #     port: 8083             
+          #   initialDelaySeconds: 20
+          #   timeoutSeconds: 30
+          #   periodSeconds: 35
+          # livenessProbe:
+          #   httpGet:
+          #     path: /ping
+          #     port: 8083
+          #   initialDelaySeconds: 40
+          #   timeoutSeconds: 15
+          #   periodSeconds: 60     
+      restartPolicy: Always
+      terminationGracePeriodSeconds: 30
+      dnsPolicy: ClusterFirst
+      securityContext: {}
+      schedulerName: default-scheduler
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 25%
+      maxSurge: 25%
+  revisionHistoryLimit: 10
+  progressDeadlineSeconds: 600
+

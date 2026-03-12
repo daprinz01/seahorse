@@ -1,0 +1,45 @@
+app:
+  name: 'seahorse.service'
+  version: '1.0.0'
+
+http:
+  port: '8083'
+
+logger:
+  log_level: 'information'
+  rollbar_env: 'seahorse-service'
+  log_file_location: '/home/devops/bin/log/seahorse.log'
+
+postgres:
+  pool_max: 10
+
+  
+grpc: 
+  grpc_server_port: 8093
+  grpc_default_timeout: 300
+
+twilio:
+  sid: 'ACef7ab5b4949c3240d16e8819a4d0274e'
+  auth_token: 'ee830a4109ea8b31262c01ff2528840b'
+  endpoint: 'https://api.twilio.com/2010-04-01/Accounts/ACef7ab5b4949c3240d16e8819a4d0274e/Messages.json'
+  number: '+13605030534'
+
+smtp:
+  host: 'us2.smtp.mailhostbox.com'
+  port: '25'
+  user: 'support@persianblack.com'
+  password: 'Princess4Daprinz'
+  attachment_path: '/usr/local/bin/attachments/'
+auth:
+  client_id: 'persianblacktest'
+kafka:
+  kafka_brokers: 
+    - 'localhost:9092'
+  kafka_consumer_group: 'accounts'
+  kafka_consumer_topics:
+    - 'sendemail'
+    - 'sendsms'
+worker:
+  job_count: 100
+  worker_count: 3
+  retry_events_after: 600

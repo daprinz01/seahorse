@@ -1,0 +1,75 @@
+# apiVersion: dapr.io/v1alpha1
+# kind: Component
+# metadata:
+#   name: communication-pubsub
+#   namespace: default
+# spec:
+#   type: pubsub.kafka
+#   version: v1
+#   metadata:
+#   - name: brokers # Required. Kafka broker connection setting
+#     value: "127.0.0.1:9092"
+#   # - name: consumerGroup # Optional. Used for input bindings.
+#   #   value: "group1"
+#   - name: clientID # Optional. Used as client tracing ID by Kafka brokers.
+#     value: "my-dapr-app-id"
+#   - name: authType
+#     value: none
+#   # - name: authType # Required.
+#   #   value: "password"
+#   # - name: saslUsername # Required if authType is `password`.
+#   #   value: "adminuser"
+#   # - name: saslPassword # Required if authType is `password`.
+#   #   secretKeyRef:
+#   #     name: kafka-secrets
+#   #     key: saslPasswordSecret
+#   - name: maxMessageBytes # Optional.
+#     value: 1024
+#   - name: consumeRetryInterval # Optional.
+#     value: 200ms
+#   - name: version # Optional.
+#     value: 0.10.2.0
+#   - name: disableTls # Optional. Disable TLS. This is not safe for production!! You should read the `Mutual TLS` section for how to use TLS.
+#     value: "true"
+# scopes:
+#   - communication
+#   - auth
+
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: communication-pubsub
+  namespace: default
+spec:
+  type: pubsub.redis
+  version: v1
+  metadata:
+  - name: redisHost
+    value: host.docker.internal:6379
+  - name: redisPassword
+    value: ""
+  - name: consumerID
+    value: "myGroup"
+  - name: enableTLS
+    value: "false"
+scopes:
+  - communication
+  - auth
+
+---
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: statestore
+  namespace: default
+spec:
+  type: state.redis
+  version: v1
+  metadata:
+  - name: redisHost
+    value: host.docker.internal:6379
+  - name: redisPassword
+    value: ""
+scopes:
+  - communication
+  - auth

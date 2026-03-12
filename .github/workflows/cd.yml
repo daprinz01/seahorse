@@ -1,0 +1,101 @@
+---
+name: CD (test env)
+
+on:
+  push:
+    branches: ["develop", "feature/*", "hotfix/*", "bugfix/*"]
+  pull_request:
+    branches: ["develop", "feature/*", "hotfix/*", "bugfix/*"]
+
+jobs:
+  build-and-deploy:
+    name: Build and Deploy
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        server_ip: ['${{vars.DEVELOP_SSH_HOST}}']
+    steps:
+      - name: Set up Go go1.24
+        uses: actions/setup-go@v2
+        with:
+          go-version: ^1.24
+        id: go
+
+      - name: Check out code into directory
+        uses: actions/checkout@v2
+
+    # We would not test here. All tests should be done in the ci pipeline
+    #   - name: Test
+    #     run: make audit
+      - name: run go mod verify
+        run: go mod verify
+
+      - name: build app
+        run: CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o=./bin/linux_amd64/app ./cmd/app
+
+      - name: build worker
+        run: CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o=./bin/linux_amd64/worker ./cmd/worker
+
+      - name: Install SSH Key
+        uses: shimataro/ssh-key-action@v2
+        with:
+          key: ${{ secrets.DEVELOP_DEVOPS_KEY }}
+          known_hosts: unnecessary
+
+      - name: Adding know hosts
+        run: ssh-keyscan -p ${{vars.DEVELOP_SSH_PORT}} -H ${{matrix.server_ip}} >> ~/.ssh/known_hosts
+      
+      - name: Copy app binary
+        run: rsync --mkpath -e "ssh -p ${{ vars.DEVELOP_SSH_PORT }}" -P ./bin/linux_amd64/app ${{ vars.DEVELOP_SSH_USER}}@${{matrix.server_ip}}:~/bin/seahorse/app
+    
+      - name: Copy worker binary
+        run: rsync --mkpath -e "ssh -p ${{ vars.DEVELOP_SSH_PORT }}" -P ./bin/linux_amd64/worker ${{ vars.DEVELOP_SSH_USER}}@${{matrix.server_ip}}:~/bin/seahorse/worker
+
+      - name: Copy migrations
+        run: rsync --mkpath -e "ssh -p ${{ vars.DEVELOP_SSH_PORT }}" -rP ./migrations ${{ vars.DEVELOP_SSH_USER}}@${{matrix.server_ip}}:~/bin/seahorse
+
+      - name: Copy config
+        run: rsync --mkpath -e "ssh -p ${{ vars.DEVELOP_SSH_PORT }}" -rP ./config/config.yml ${{ vars.DEVELOP_SSH_USER}}@${{matrix.server_ip}}:~/bin/seahorse/config/config.yml
+
+    #   - name: Copy Caddy File
+    #     run: rsync -e "ssh -p ${{ vars.DEVELOP_SSH_PORT }}" -P ./scripts/Caddyfile ${{ vars.DEVELOP_SSH_USER}}@${{matrix.server_ip}}:~
+
+      - name: Copy APP service script
+        run: rsync --mkpath -e "ssh -p ${{ vars.DEVELOP_SSH_PORT }}" -P ./scripts/seahorse-app.service ${{ vars.DEVELOP_SSH_USER}}@${{matrix.server_ip}}:~/bin/seahorse/seahorse-app.service
+
+      - name: Copy worker service script
+        run: rsync --mkpath -e "ssh -p ${{ vars.DEVELOP_SSH_PORT }}" -P ./scripts/seahorse-worker.service ${{ vars.DEVELOP_SSH_USER}}@${{matrix.server_ip}}:~/bin/seahorse/seahorse-worker.service
+
+      - name: Create .env and restart the server
+        uses: appleboy/ssh-action@master
+        with:
+          host: ${{matrix.server_ip}}
+          username: ${{ vars.DEVELOP_SSH_USER}}
+          key: ${{ secrets.DEVELOP_DEVOPS_KEY }}
+          port: ${{ vars.DEVELOP_SSH_PORT }}
+          script: |
+            echo $PWD
+            echo 'export PG_URL="${{secrets.PG_URL}}"' > ~/bin/seahorse/custom
+
+            source /home/devops/bin/seahorse/custom
+            migrate -path=/home/devops/bin/seahorse/migrations -database="${{secrets.PG_URL}}" up
+
+            chmod a+rwx /home/devops/bin/seahorse/app
+            chmod a+rwx /home/devops/bin/seahorse/worker
+
+            echo "ENVIRONMENT=development" > ~/bin/seahorse/.env
+            echo "DB_DRIVER=postgres" >> .env
+            echo "DB_SOURCE=${{secrets.PG_URL}}" >> ~/bin/seahorse/.env
+            echo "PG_URL=${{secrets.PG_URL}}" >> ~/bin/seahorse/.env
+            echo "CLIENT_ID=${{secrets.CLIENT_ID}}" >> ~/bin/seahorse/.env
+            echo "GRPC_SERVER_PORT=${{vars.GRPC_SERVER_PORT}}" >> ~/bin/seahorse/.env
+            echo "HTTP_PORT=${{vars.HTTP_PORT}}" >> ~/bin/seahorse/.env
+            echo "CONFIG_FILE_LOCATION=${{secrets.CONFIG_FILE_LOCATION}}" >> ~/bin/seahorse/.env
+            echo "LOG_FILE_LOCATION=${{secrets.LOG_FILE_LOCATION}}" >> ~/bin/seahorse/.env
+
+            sudo mv ~/bin/seahorse/seahorse-app.service /etc/systemd/system
+            sudo mv ~/bin/seahorse/seahorse-worker.service /etc/systemd/system
+            sudo systemctl enable seahorse-app 
+            sudo systemctl enable seahorse-worker 
+            sudo systemctl restart seahorse-app
+            sudo systemctl restart seahorse-worker 

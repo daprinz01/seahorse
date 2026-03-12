@@ -1,0 +1,13 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: communication-ingress
+  annotations:
+    kubernetes.io/ingress.global-static-ip-name: "wecommunication-ip"
+    networking.gke.io/managed-certificates: managed-cert
+spec:
+  defaultBackend:
+    service:
+      name: communication-service
+      port:
+        number: 8083

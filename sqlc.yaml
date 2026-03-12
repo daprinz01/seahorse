@@ -1,0 +1,32 @@
+version: "2"
+sql:
+  - engine: "postgresql"
+    queries: "./internal/entity/sql/query/"
+    schema: "./internal/entity/sql/schema/"
+    gen:
+      go:
+        package: "seahorseDb"
+        out: "./internal/usecase/repo/seahorse"
+        sql_package: "pgx/v5"
+#     database:
+#       uri: "postgres://postgres:password1@172.17.208.1:5432/swiftbon_cba_postings"
+#     rules:
+#       - no-pg
+#       - no-delete
+#       - postgresql-query-too-costly
+#       - postgresql-no-seq-scan
+# rules:
+#   - name: no-pg
+#     message: "invalid engine: postgresql"
+#     rule: |
+#       config.engine != "postgresql"
+#   - name: no-delete
+#     message: "don't use delete statements"
+#     rule: |
+#       query.sql.contains("DELETE")
+#   - name: postgresql-query-too-costly
+#     message: "Query cost estimate is too high"
+#     rule: "postgresql.explain.plan.total_cost > 1.0"
+#   - name: postgresql-no-seq-scan
+#     message: "Query plan results in a sequential scan"
+#     rule: "postgresql.explain.plan.node_type == 'Seq Scan'"

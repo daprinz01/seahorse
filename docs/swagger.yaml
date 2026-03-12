@@ -1,0 +1,193 @@
+basePath: /
+definitions:
+  models.BaseResponse:
+    properties:
+      responseCode:
+        type: string
+      responseDescription:
+        type: string
+      responseDetails: {}
+    type: object
+  models.EmailAddress:
+    properties:
+      email:
+        type: string
+      name:
+        type: string
+    type: object
+  models.EmailAttachment:
+    properties:
+      base64:
+        type: string
+      fileName:
+        type: string
+    type: object
+  models.SendEmailRequest:
+    properties:
+      attachments:
+        items:
+          $ref: '#/definitions/models.EmailAttachment'
+        type: array
+      bcc:
+        items:
+          $ref: '#/definitions/models.EmailAddress'
+        type: array
+      cc:
+        items:
+          $ref: '#/definitions/models.EmailAddress'
+        type: array
+      from:
+        $ref: '#/definitions/models.EmailAddress'
+      message:
+        type: string
+      subject:
+        type: string
+      to:
+        items:
+          $ref: '#/definitions/models.EmailAddress'
+        type: array
+    type: object
+  models.SendSmsRequest:
+    properties:
+      message:
+        type: string
+      phonenumber:
+        type: string
+    type: object
+host: localhost:8083
+info:
+  contact: {}
+  description: used to send email and sms
+  title: Persian Black AccountMs Service
+  version: "1.0"
+paths:
+  /healthz:
+    get:
+      consumes:
+      - '*/*'
+      description: get the status of server.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Show the status of server.
+      tags:
+      - healthz
+  /v1/api/email:
+    get:
+      consumes:
+      - application/json
+      description: Get all sent emails
+      operationId: get-email
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.BaseResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.BaseResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.BaseResponse'
+      summary: Get Sent Emails
+      tags:
+      - Email
+    post:
+      consumes:
+      - application/json
+      description: Send an email message to maximum of 10 receipients at once
+      operationId: send-email
+      parameters:
+      - description: Enter the email message, sender and recipients
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/models.SendEmailRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.BaseResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.BaseResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.BaseResponse'
+      summary: Send Email
+      tags:
+      - Email
+  /v1/api/sms:
+    get:
+      consumes:
+      - application/json
+      description: Get all sent sms
+      operationId: get-sms
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.BaseResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.BaseResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.BaseResponse'
+      summary: Get Sent SMS
+      tags:
+      - SMS
+    post:
+      consumes:
+      - application/json
+      description: Send an sms message to the entered phonenumber
+      operationId: send-sms
+      parameters:
+      - description: Enter the phonenumber and message
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/models.SendSmsRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.BaseResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.BaseResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.BaseResponse'
+      summary: Send SMS
+      tags:
+      - SMS
+securityDefinitions:
+  ApiKeyAuth:
+    in: header
+    name: ClientId
+    type: apiKey
+swagger: "2.0"

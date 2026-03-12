@@ -1,0 +1,45 @@
+syntax = "proto3";
+
+option go_package = "persianblack.com/seahorse/seahorse/pkg/grpcserver";
+option java_multiple_files = true;
+option java_package = "com.persianblack.seahorse";
+option java_outer_classname = "SeahorseProto";
+
+package grpcserver;
+
+// The seahorse service definition.
+service Seahorse {
+  rpc RegisterConsumer(RegisterConsumerRequest) returns (Empty) {}
+  rpc ShutdownConsumer(ShutdownRequest) returns (Empty) {}
+  rpc PublishEvent(PublishRequest) returns (Empty) {}
+  rpc ConsumeEvent(ConsumeRequest) returns (Empty) {}
+  rpc MarkEventAsProcessed(QueueRequest) returns (Empty) {}
+}
+
+message RegisterConsumerRequest  {
+	string consumerGroup = 1;
+	string server = 2;
+	repeated ConsumerTopic topics = 3;
+}
+message ConsumerTopic {
+	string name = 1;
+	int32 ttl = 2;
+}
+message PublishRequest {
+    string	topic  = 1;
+	string message = 2;
+}
+message ConsumeRequest {
+    string id = 1;
+    string topic = 2;
+    string message = 3;
+}
+message Empty{
+    
+}
+message ShutdownRequest{
+    string consumerGroup = 1;
+}
+message QueueRequest{
+    string queueId = 1;
+}

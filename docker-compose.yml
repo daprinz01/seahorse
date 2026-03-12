@@ -1,0 +1,85 @@
+version: '3.9'
+services:
+
+  postgres:
+    container_name: seahorse-postgres
+    image: postgres
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_USER: 'user'
+      POSTGRES_PASSWORD: 'pass'
+      POSTGRES_DB: 'postgres'
+    ports:
+      - 5432:5432
+
+
+  app:
+    build: .
+    container_name: seahorse-app
+    image: app
+    labels:
+      co.elastic.logs/json.overwrite_keys: true 
+      co.elastic.logs/json.add_error_key: true 
+      co.elastic.logs/json.expand_keys: true
+      co.elastic.logs/json.keys_under_root: true
+    environment:
+      PG_URL: 'postgres://postgres:Sarah4Daprinz@host.docker.internal:5432/seahorse'
+      DB_HOST: 'host.docker.internal'
+      DB_PORT: '5432'
+      DB_USER: 'postgres'
+      DB_PASSWORD: 'Sarah4Daprinz'
+      DB_NAME: 'seahorse'
+      DB_SSL_MODE: 'disable'
+      CLIENT_ID: 'persianblacktest'
+      LOG_FILE_LOCATION: '/usr/local/bin/log/seahorse.log'
+      CONFIG_FILE_LOCATION: './config/config.yml'
+    ports:
+      - 8083:8083
+      - 8093:8093
+    volumes:
+      - seahorselogs:/usr/local/bin/log
+    depends_on:
+      - postgres
+
+  worker:
+      build: 
+        context: .
+        dockerfile: Dockerfile.worker
+      container_name: seahorse-worker
+      image: worker
+      labels:
+        co.elastic.logs/json.overwrite_keys: true 
+        co.elastic.logs/json.add_error_key: true 
+        co.elastic.logs/json.expand_keys: true
+        co.elastic.logs/json.keys_under_root: true
+      environment:
+        PG_URL: 'postgres://postgres:Sarah4Daprinz@host.docker.internal:5432/seahorse'
+        DB_HOST: 'host.docker.internal'
+        DB_PORT: '5432'
+        DB_USER: 'postgres'
+        DB_PASSWORD: 'Sarah4Daprinz'
+        DB_NAME: 'seahorse'
+        DB_SSL_MODE: 'disable'
+        CLIENT_ID: 'persianblacktest'
+        LOG_FILE_LOCATION: '/usr/local/bin/log/seahorse.log'
+        CONFIG_FILE_LOCATION: './config/config.yml'
+      volumes:
+        - seahorselogs:/usr/local/bin/log
+      depends_on:
+        - postgres
+        
+  integration:
+    build:
+      context: .
+      dockerfile: integration-test/Dockerfile
+    container_name: seahorse-integration
+    image: integration
+    volumes:
+      - seahorselogs:/usr/local/bin/log
+    depends_on:
+      - app
+
+volumes:
+  seahorselogs:
+  pg-data:
